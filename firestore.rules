@@ -1,0 +1,408 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny everything not explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Primitives ----
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'nainashahane013@gmail.com';
+    }
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUsername(u) {
+      return u is string && u.size() >= 3 && u.size() <= 40 && u.matches('^[a-zA-Z0-9_.\\-]+$');
+    }
+
+    function isValidCategoryId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-z0-9_\\-]+$');
+    }
+
+    // ---- Entity Validation Blueprints (No existing() or diff() inside helpers) ----
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'username', 'displayName', 'status', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('username' in data) || data.username == '' || isValidUsername(data.username))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('status' in data) || data.status in ['active', 'inactive'])
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUsernameDoc(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCounsellorDoc(data) {
+      return data.keys().hasAll([
+          'counsellorCode', 'uid', 'displayName', 'email', 'phone',
+          'department', 'role', 'status', 'assignedLanguages',
+          'totalSessions', 'averageScore', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'counsellorCode', 'uid', 'displayName', 'username', 'email', 'phone',
+          'department', 'role', 'status', 'assignedLanguages',
+          'totalSessions', 'averageScore', 'createdAt', 'updatedAt'
+        ])
+        && data.counsellorCode is string && data.counsellorCode.size() >= 2 && data.counsellorCode.size() <= 40 && data.counsellorCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('username' in data) || data.username == '' || isValidUsername(data.username))
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.phone is string && data.phone.size() <= 30
+        && data.department is string && data.department.size() <= 100
+        && data.role == 'counsellor'
+        && data.status in ['pending', 'active', 'inactive']
+        && data.assignedLanguages is list && data.assignedLanguages.size() <= 9
+        && (data.assignedLanguages.size() == 0 || data.assignedLanguages[0] is string)
+        && data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 100000
+        && (data.averageScore is int || data.averageScore is float) && data.averageScore >= 0 && data.averageScore <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionDoc(data) {
+      return data.keys().hasAll([
+          'sessionCode', 'counsellorUid', 'counsellorCode', 'counsellorName',
+          'categoryId', 'categoryLabel', 'courseName',
+          'language', 'languageLabel', 'difficulty',
+          'studentName', 'personaLabel', 'voiceName',
+          'status', 'consentGiven', 'durationSeconds', 'currentTurnCount',
+          'lastCaption', 'transcript', 'coveredDomains',
+          'totalScore', 'performanceLevel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionCode', 'counsellorUid', 'counsellorCode', 'counsellorName',
+          'categoryId', 'categoryLabel', 'courseName',
+          'language', 'languageLabel', 'difficulty',
+          'studentName', 'personaLabel', 'voiceName',
+          'status', 'reportStatus', 'reportError', 'reportAttempts',
+          'callStartTimeMs', 'callEndTimeMs',
+          'consentGiven', 'durationSeconds', 'currentTurnCount',
+          'lastCaption', 'transcript', 'coveredDomains',
+          'totalScore', 'performanceLevel', 'englishReport',
+          'createdAt', 'updatedAt'
+        ])
+        && data.sessionCode is string && data.sessionCode.size() >= 2 && data.sessionCode.size() <= 40 && data.sessionCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.counsellorUid)
+        && data.counsellorCode is string && data.counsellorCode.size() <= 40
+        && data.counsellorName is string && data.counsellorName.size() >= 1 && data.counsellorName.size() <= 120
+        && isValidCategoryId(data.categoryId)
+        && data.categoryLabel is string && data.categoryLabel.size() <= 80
+        && data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 120
+        && data.language in ['en', 'hi', 'mr', 'kn', 'ta', 'te', 'bn', 'or', 'ml']
+        && data.languageLabel is string && data.languageLabel.size() <= 60
+        && data.difficulty in ['Beginner', 'Intermediate', 'Advanced']
+        && data.studentName is string && data.studentName.size() <= 80
+        && data.personaLabel is string && data.personaLabel.size() <= 80
+        && data.voiceName is string && data.voiceName.size() <= 40
+        && data.status in ['ongoing', 'completed', 'evaluated']
+        && (!('reportStatus' in data) || data.reportStatus in [
+          'Call In Progress',
+          'Call Ended',
+          'Report Generation Pending',
+          'Report Generating',
+          'Report Generated',
+          'Report Generation Failed'
+        ])
+        && (!('reportError' in data) || (data.reportError is string && data.reportError.size() <= 500))
+        && (!('reportAttempts' in data) || (data.reportAttempts is int && data.reportAttempts >= 0 && data.reportAttempts <= 20))
+        && (!('callStartTimeMs' in data) || (data.callStartTimeMs is int && data.callStartTimeMs >= 0))
+        && (!('callEndTimeMs' in data) || (data.callEndTimeMs is int && data.callEndTimeMs >= 0))
+        && data.consentGiven is bool && data.consentGiven == true
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400
+        && data.currentTurnCount is int && data.currentTurnCount >= 0 && data.currentTurnCount <= 200
+        && data.lastCaption is string && data.lastCaption.size() <= 500
+        && data.transcript is list && data.transcript.size() <= 80
+        && (data.transcript.size() == 0 || data.transcript[0] is map)
+        && data.coveredDomains is list && data.coveredDomains.size() <= 12
+        && (data.coveredDomains.size() == 0 || data.coveredDomains[0] is string)
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100
+        && data.performanceLevel is string && data.performanceLevel.size() <= 40
+        && (!('englishReport' in data) || data.englishReport is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSettingsDoc(data) {
+      return data.keys().hasAll([
+          'maxSessionMinutes', 'maxTurnsPerSession', 'defaultDifficulty',
+          'requireConsent', 'consentNotice', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'maxSessionMinutes', 'maxTurnsPerSession', 'defaultDifficulty',
+          'requireConsent', 'requireCounsellorApproval', 'consentNotice', 'updatedAt'
+        ])
+        && data.maxSessionMinutes is int && data.maxSessionMinutes >= 1 && data.maxSessionMinutes <= 120
+        && data.maxTurnsPerSession is int && data.maxTurnsPerSession >= 2 && data.maxTurnsPerSession <= 80
+        && data.defaultDifficulty in ['Beginner', 'Intermediate', 'Advanced']
+        && data.requireConsent is bool
+        && (!('requireCounsellorApproval' in data) || data.requireCounsellorApproval is bool)
+        && data.consentNotice is string && data.consentNotice.size() <= 600
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCounsellorSettingsDoc(data) {
+      return data.keys().hasAll(['uid', 'defaultLanguage', 'defaultCategoryId', 'showCaptions', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'defaultLanguage', 'defaultCategoryId', 'showCaptions', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.defaultLanguage in ['en', 'hi', 'mr', 'kn', 'ta', 'te', 'bn', 'or', 'ml']
+        && isValidCategoryId(data.defaultCategoryId)
+        && data.showCaptions is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryDoc(data) {
+      return data.keys().hasAll([
+          'id', 'label', 'shortLabel', 'description', 'courses', 'sampleExams', 'isDefault', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'label', 'shortLabel', 'description', 'courses', 'sampleExams', 'isDefault', 'updatedAt'
+        ])
+        && isValidCategoryId(data.id)
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 80
+        && data.shortLabel is string && data.shortLabel.size() >= 2 && data.shortLabel.size() <= 40
+        && data.description is string && data.description.size() <= 240
+        && data.courses is list && data.courses.size() >= 1 && data.courses.size() <= 80
+        && data.courses[0] is string
+        && data.sampleExams is list && data.sampleExams.size() <= 30
+        && (data.sampleExams.size() == 0 || data.sampleExams[0] is string)
+        && data.isDefault is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Helper for optional Admin approval requirement ----
+    function requiresApprovalForNewCounsellor() {
+      return exists(/databases/$(database)/documents/appSettings/global)
+        && ('requireCounsellorApproval' in get(/databases/$(database)/documents/appSettings/global).data)
+        && get(/databases/$(database)/documents/appSettings/global).data.requireCounsellorApproval == true;
+    }
+
+    // ---- /admins/{uid} (Admin accounts created strictly by authorised Admins) ----
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminDoc(incoming()) && incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'username', 'displayName', 'status']);
+      allow delete: if isBootstrapAdmin() && isValidId(uid);
+    }
+
+    // ---- /usernames/{usernameLower} (Exact single-doc lookup for username login; list strictly denied) ----
+    match /usernames/{usernameLower} {
+      allow get: if isValidUsername(usernameLower);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidUsername(usernameLower) && isValidUsernameDoc(incoming())
+        && (incoming().uid == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if isValidUsername(usernameLower) && isValidUsernameDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
+        && (
+          isAdmin() ||
+          (
+            isVerified()
+            && existing().uid == request.auth.uid
+            && request.auth.token.email is string
+            && incoming().email.lower() == request.auth.token.email.lower()
+          )
+        );
+      allow delete: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+    }
+
+    // ---- /counsellors/{counsellorId} (PII strictly restricted to owner or admin) ----
+    match /counsellors/{counsellorId} {
+      allow get: if isSignedIn() && isValidId(counsellorId) && (
+        isAdmin() ||
+        counsellorId == request.auth.uid ||
+        existing().uid == request.auth.uid ||
+        (
+          isVerified()
+          && request.auth.token.email is string
+          && existing().email.lower() == request.auth.token.email.lower()
+        )
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.uid == request.auth.uid
+      ) || (
+        isVerified()
+        && request.auth.token.email is string
+        && resource.data.email.lower() == request.auth.token.email.lower()
+      );
+      allow create: if isSignedIn() && isValidId(counsellorId) && isValidCounsellorDoc(incoming()) && (
+        (isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        (
+          counsellorId == request.auth.uid
+          && incoming().uid == request.auth.uid
+          && request.auth.token.email is string
+          && incoming().email.lower() == request.auth.token.email.lower()
+          && incoming().role == 'counsellor'
+          && (
+            (requiresApprovalForNewCounsellor() && incoming().status == 'pending') ||
+            (!requiresApprovalForNewCounsellor() && incoming().status in ['active', 'pending'])
+          )
+          && incoming().totalSessions == 0
+          && incoming().averageScore == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+        )
+      );
+      allow update: if isVerified() && isValidId(counsellorId) && isValidCounsellorDoc(incoming()) && (
+        (
+          isAdmin()
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'uid', 'displayName', 'username', 'email', 'phone', 'department', 'status',
+            'assignedLanguages', 'totalSessions', 'averageScore', 'updatedAt'
+          ])
+        ) || (
+          existing().status == 'active'
+          && (
+            existing().uid == request.auth.uid ||
+            (
+              existing().uid == ''
+              && request.auth.token.email is string
+              && existing().email.lower() == request.auth.token.email.lower()
+            )
+          )
+          && incoming().uid == request.auth.uid
+          && incoming().email == existing().email
+          && incoming().role == existing().role
+          && incoming().status == existing().status
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'uid', 'displayName', 'username', 'phone', 'department', 'assignedLanguages',
+            'totalSessions', 'averageScore', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(counsellorId);
+    }
+
+    // ---- /sessions/{sessionId} (Ongoing live monitoring + automatic evaluated reports) ----
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (
+        isAdmin() || existing().counsellorUid == request.auth.uid
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.counsellorUid == request.auth.uid
+      );
+      allow create: if isVerified()
+        && isValidId(sessionId)
+        && isValidSessionDoc(incoming())
+        && incoming().counsellorUid == request.auth.uid
+        && incoming().status == 'ongoing'
+        && (
+          isAdmin() ||
+          !exists(/databases/$(database)/documents/counsellors/$(request.auth.uid)) ||
+          get(/databases/$(database)/documents/counsellors/$(request.auth.uid)).data.status == 'active'
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(sessionId)
+        && isValidSessionDoc(incoming())
+        && incoming().sessionCode == existing().sessionCode
+        && incoming().counsellorUid == existing().counsellorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && (
+            existing().status != 'evaluated' ||
+            !('reportStatus' in existing()) ||
+            existing().reportStatus != 'Report Generated'
+          )) || (
+            existing().counsellorUid == request.auth.uid
+            && existing().status != 'evaluated'
+            && (
+              (
+                incoming().status in ['ongoing', 'completed']
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'language', 'languageLabel', 'difficulty', 'status',
+                  'reportStatus', 'reportError', 'reportAttempts',
+                  'callEndTimeMs', 'durationSeconds', 'currentTurnCount', 'lastCaption',
+                  'transcript', 'coveredDomains', 'updatedAt'
+                ])
+              ) || (
+                incoming().status == 'evaluated'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'reportStatus', 'reportError', 'reportAttempts',
+                  'callEndTimeMs', 'durationSeconds', 'currentTurnCount', 'lastCaption',
+                  'transcript', 'coveredDomains', 'totalScore', 'performanceLevel',
+                  'englishReport', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    // ---- /appSettings/{settingId} ----
+    match /appSettings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && isValidAppSettingsDoc(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidAppSettingsDoc(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'maxSessionMinutes', 'maxTurnsPerSession', 'defaultDifficulty',
+          'requireConsent', 'requireCounsellorApproval', 'consentNotice', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---- /counsellorSettings/{uid} ----
+    match /counsellorSettings/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (uid == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow create: if isVerified() && isValidId(uid) && isValidCounsellorSettingsDoc(incoming())
+        && uid == request.auth.uid && incoming().uid == request.auth.uid && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidCounsellorSettingsDoc(incoming())
+        && uid == request.auth.uid && incoming().uid == existing().uid && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'defaultLanguage', 'defaultCategoryId', 'showCaptions', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ---- /categories/{categoryId} (Public catalog of courses/categories; Admin write only) ----
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidCategoryId(categoryId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidCategoryId(categoryId) && isValidCategoryDoc(incoming())
+        && incoming().id == categoryId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidCategoryId(categoryId) && isValidCategoryDoc(incoming())
+        && incoming().id == existing().id && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'shortLabel', 'description', 'courses', 'sampleExams', 'isDefault', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidCategoryId(categoryId);
+    }
+  }
+}

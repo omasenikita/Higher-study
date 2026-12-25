@@ -1,0 +1,444 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator marker record controlling access to the Higher.Study Admin Portal.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "UsernameIndex": {
+      "title": "UsernameIndex",
+      "description": "Unique lowercase username lookup mapping to owning user UID and login email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "Counsellor": {
+      "title": "Counsellor",
+      "description": "Registered education counsellor profile with PII isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "counsellorCode": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["counsellor"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "active", "inactive"]
+        },
+        "assignedLanguages": {
+          "type": "array",
+          "description": "Preferred counselling languages (max 9)."
+        },
+        "totalSessions": {
+          "type": "integer"
+        },
+        "averageScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "counsellorCode",
+        "uid",
+        "displayName",
+        "email",
+        "phone",
+        "department",
+        "role",
+        "status",
+        "assignedLanguages",
+        "totalSessions",
+        "averageScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceSession": {
+      "title": "VoiceSession",
+      "description": "Live or completed AI student voice counselling session with transcript and standardized English evaluation report.",
+      "type": "object",
+      "properties": {
+        "sessionCode": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "counsellorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "counsellorCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "counsellorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "categoryLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "courseName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "mr", "kn", "ta", "te", "bn", "or", "ml"]
+        },
+        "languageLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Beginner", "Intermediate", "Advanced"]
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "personaLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "voiceName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ongoing", "completed", "evaluated"]
+        },
+        "reportStatus": {
+          "type": "string",
+          "enum": [
+            "Call In Progress",
+            "Call Ended",
+            "Report Generation Pending",
+            "Report Generating",
+            "Report Generated",
+            "Report Generation Failed"
+          ]
+        },
+        "reportError": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "reportAttempts": {
+          "type": "integer"
+        },
+        "callStartTimeMs": {
+          "type": "integer"
+        },
+        "callEndTimeMs": {
+          "type": "integer"
+        },
+        "consentGiven": {
+          "type": "boolean"
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "currentTurnCount": {
+          "type": "integer"
+        },
+        "lastCaption": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transcript": {
+          "type": "array",
+          "description": "Bounded list of spoken turns (max 80 entries)."
+        },
+        "coveredDomains": {
+          "type": "array",
+          "description": "Bounded list of covered educational domain tags (max 12 entries)."
+        },
+        "totalScore": {
+          "type": "integer"
+        },
+        "performanceLevel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "englishReport": {
+          "type": "object",
+          "description": "Standardized English evaluation report map produced after call completion."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionCode",
+        "counsellorUid",
+        "counsellorCode",
+        "counsellorName",
+        "categoryId",
+        "categoryLabel",
+        "courseName",
+        "language",
+        "languageLabel",
+        "difficulty",
+        "studentName",
+        "personaLabel",
+        "voiceName",
+        "status",
+        "consentGiven",
+        "durationSeconds",
+        "currentTurnCount",
+        "lastCaption",
+        "transcript",
+        "coveredDomains",
+        "totalScore",
+        "performanceLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Platform-wide configuration managed exclusively by administrators.",
+      "type": "object",
+      "properties": {
+        "maxSessionMinutes": {
+          "type": "integer"
+        },
+        "maxTurnsPerSession": {
+          "type": "integer"
+        },
+        "defaultDifficulty": {
+          "type": "string",
+          "enum": ["Beginner", "Intermediate", "Advanced"]
+        },
+        "requireConsent": {
+          "type": "boolean"
+        },
+        "requireCounsellorApproval": {
+          "type": "boolean"
+        },
+        "consentNotice": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "maxSessionMinutes",
+        "maxTurnsPerSession",
+        "defaultDifficulty",
+        "requireConsent",
+        "consentNotice",
+        "updatedAt"
+      ]
+    },
+    "CounsellorSettings": {
+      "title": "CounsellorSettings",
+      "description": "Personal preferences for an individual counsellor.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "enum": ["en", "hi", "mr", "kn", "ta", "te", "bn", "or", "ml"]
+        },
+        "defaultCategoryId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "showCaptions": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "defaultLanguage", "defaultCategoryId", "showCaptions", "updatedAt"]
+    },
+    "CategoryRecord": {
+      "title": "CategoryRecord",
+      "description": "Custom or overridden educational category and course catalog managed by Admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "shortLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "courses": {
+          "type": "array",
+          "description": "Bounded list of courses under this category (max 80)."
+        },
+        "sampleExams": {
+          "type": "array",
+          "description": "Bounded list of entrance exams under this category (max 30)."
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "label", "shortLabel", "description", "courses", "sampleExams", "isDefault", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameIndex" },
+      "description": "Unique lowercase username reservation index."
+    },
+    "/counsellors/{counsellorId}": {
+      "schema": { "$ref": "#/entities/Counsellor" },
+      "description": "Registered and invited counsellor accounts with owner/admin-only PII protection."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VoiceSession" },
+      "description": "Ongoing and completed AI student voice counselling sessions and standardized English evaluations."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global platform configuration doc ('global')."
+    },
+    "/counsellorSettings/{uid}": {
+      "schema": { "$ref": "#/entities/CounsellorSettings" },
+      "description": "Individual counsellor voice and category preferences."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CategoryRecord" },
+      "description": "Admin-managed educational categories and courses catalog."
+    }
+  }
+}

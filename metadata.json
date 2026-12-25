@@ -1,0 +1,6 @@
+{
+  "name": "Higher.Study Counsellor Trainer",
+  "description": "Voice-only AI student roleplay simulator and rubric evaluation studio for training Indian higher education admissions counsellors.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
