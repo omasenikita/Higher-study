@@ -14,7 +14,7 @@ const AVATAR_CONFUSED = '/src/assets/images/persona_confused_student_17980043980
 const AVATAR_CAREER = '/src/assets/images/persona_career_student_1798004400444.jpg';
 const AVATAR_PARENT = '/src/assets/images/persona_parent_student_1798004400933.jpg';
 
-export const BOOTSTRAP_ADMIN_EMAIL = 'nainashahane013@gmail.com';
+export const BOOTSTRAP_ADMIN_EMAIL = 'nikitaomase02@gmail.com';
 
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', regionHint: 'Pan-India' },

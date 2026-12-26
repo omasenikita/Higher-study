@@ -18,7 +18,7 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
     function isBootstrapAdmin() {
-      return isVerified() && request.auth.token.email == 'nainashahane013@gmail.com';
+      return isVerified() && request.auth.token.email == 'nikitaomase02@gmail.com';
     }
     function isAdmin() {
       return isBootstrapAdmin() || (

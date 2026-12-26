@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. Every document ID must satisfy `isValidId(id)` (`^[a-zA-Z0-9_\-]+$`, length ≤ 128).
-2. Admin access is strictly verified via `email_verified == true && email == 'nainashahane013@gmail.com'` OR existence of `/admins/{request.auth.uid}`. Never trust client claims.
+2. Admin access is strictly verified via `email_verified == true && email == 'nikitaomase02@gmail.com'` OR existence of `/admins/{request.auth.uid}`. Never trust client claims.
 3. Counsellors can ONLY read/list/create/update their own sessions (`counsellorUid == request.auth.uid`) and their own counsellor record (`uid == request.auth.uid` or verified matching `email`).
 4. Counsellors cannot elevate their `role`, reactivate an `inactive` account, modify `totalSessions` or `averageScore` unfairly, or read another counsellor's PII (`email`, `phone`) or reports.
 5. Once a session reaches `status: 'evaluated'`, counsellors cannot alter its transcript, scores, or report (terminal state locking; only Admin override).
@@ -11,7 +11,7 @@
 8. Every string field has a strict `.size()` upper bound to prevent storage/quota abuse.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
-1. **Unverified Admin Spoof**: Sign in with `email: 'nainashahane013@gmail.com'` and `email_verified: false` attempting `list /sessions`. Expected: `PERMISSION_DENIED`.
+1. **Unverified Admin Spoof**: Sign in with `email: 'nikitaomase02@gmail.com'` and `email_verified: false` attempting `list /sessions`. Expected: `PERMISSION_DENIED`.
 2. **Self-Assigned Admin**: Counsellor attempts `create /admins/{uid}`. Expected: `PERMISSION_DENIED`.
 3. **Cross-Counsellor Session Read**: Counsellor A calls `get /sessions/{sessionOfB}`. Expected: `PERMISSION_DENIED`.
 4. **Blanket Session Scrape**: Counsellor A calls unfiltered `list /sessions`. Expected: `PERMISSION_DENIED`.
