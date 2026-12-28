@@ -343,7 +343,7 @@ export function LoginView({
             Train and evaluate education counsellors in 9 Indian languages
           </h1>
           <p className="text-[15px] text-white/85 leading-relaxed">
-            Conduct live voice counselling calls with Priyanka Shahane, automatically generate
+            Conduct live voice counselling calls with Jesica, automatically generate
             standardized English 100-mark performance reports on call end, and download branded PDF
             evaluations.
           </p>
@@ -622,7 +622,7 @@ export function LoginView({
                 <p className="mt-1 text-sm text-ink-muted">
                   {portal === 'admin'
                     ? 'Restricted to authorised Higher.Study administrators.'
-                    : 'Sign in to start voice calls with Priyanka Shahane and view your reports.'}
+                    : 'Sign in to start voice calls with Jesica and view your reports.'}
                 </p>
               </div>
 
